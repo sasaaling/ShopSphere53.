@@ -1,0 +1,894 @@
+\<!DOCTYPE html>
+<html lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="referrer" content="no-referrer-when-downgrade" />
+    <title>علمني ديني للأطفال</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    
+    <style>
+        :root {
+            --primary-blue: #204b9b;
+            --primary-green: #1eb964;
+            --secondary-yellow: #ffc107;
+            --bg-color: linear-gradient(135deg, #f0f4f8 0%, #ffffff 100%);
+            --header-bg: var(--primary-blue);
+            --header-border: var(--primary-green);
+            --header-text: #fff;
+            --nav-bg: var(--primary-green);
+            --nav-link-color: #fff;
+            --nav-link-hover: var(--secondary-yellow);
+            --section-title-color: var(--primary-blue);
+            --section-title-border: var(--primary-green);
+            --card-bg: #fff;
+            --card-shadow: 0 6px 16px rgba(0,0,0,0.1);
+            --video-title-bg: var(--primary-blue);
+            --video-title-color: #fff;
+            --button-bg: var(--primary-green);
+            --button-text: #fff;
+            --chat-bg: #343541;
+            --chat-input-bg: #40414F;
+            --chat-message-user-bg: var(--primary-green);
+            --chat-message-bot-bg: #40414F;
+            --chat-text-color: #fff;
+        }
+
+        body.dark-theme {
+            --bg-color: #1a1a2e;
+            --header-bg: #0f0f1a;
+            --header-border: var(--secondary-yellow);
+            --header-text: #e0e0e0;
+            --nav-bg: #3c0c45;
+            --nav-link-hover: #ffc107;
+            --section-title-color: #ffc107;
+            --section-title-border: #ffc107;
+            --card-bg: #2d2d44;
+            --card-shadow: 0 6px 16px rgba(0,0,0,0.3);
+            --video-title-bg: #3c0c45;
+            --video-title-color: #e0e0e0;
+            --button-bg: #800080;
+            --button-text: #fff;
+            --chat-bg: #1f1f2e;
+            --chat-input-bg: #2d2d44;
+            --chat-message-user-bg: #800080;
+            --chat-message-bot-bg: #2d2d44;
+            --chat-text-color: #fff;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: var(--bg-color);
+            direction: rtl;
+            color: var(--section-title-color);
+            transition: background 0.5s ease, color 0.5s ease;
+        }
+        main { padding-bottom: 80px; transition: opacity 0.3s; }
+        header {
+            background-color: var(--header-bg);
+            color: var(--header-text);
+            padding: 20px 10px;
+            text-align: center;
+            font-size: 26px;
+            font-weight: bold;
+            border-bottom: 4px solid var(--header-border);
+            position: relative;
+        }
+
+        nav {
+            background-color: var(--nav-bg);
+            display: flex;
+            justify-content: center;
+            padding: 12px 5px;
+            gap: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+        }
+        nav a {
+            color: var(--nav-link-color);
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 16px;
+            padding: 5px 10px;
+            border-radius: 8px;
+            transition: color 0.3s, background-color 0.3s, transform 0.3s;
+        }
+        nav a:hover, nav a.active {
+            color: var(--nav-link-hover);
+            background-color: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+        
+        .section {
+            padding: 30px 4vw;
+            display: none;
+        }
+        .section.active { display: block; }
+        .section h2 {
+            color: var(--section-title-color);
+            margin-bottom: 25px;
+            font-size: 28px;
+            text-align: center;
+            position: relative;
+            transition: color 0.5s ease;
+        }
+        .section h2::after {
+            content: '';
+            display: block;
+            width: 60px;
+            height: 4px;
+            background-color: var(--section-title-border);
+            margin: 10px auto 0;
+            border-radius: 2px;
+        }
+        .videos {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--card-shadow);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .card iframe {
+            width: 100%;
+            height: 180px;
+            display: block;
+            border: none;
+        }
+        .video-title {
+            padding: 12px;
+            font-weight: bold;
+            font-size: 16px;
+            color: var(--header-text);
+            background: var(--video-title-bg);
+            text-align: center;
+        }
+
+        .quran-container {
+            display: flex;
+            gap: 20px;
+            max-width: 1000px;
+            margin: 30px auto;
+            flex-direction: column; 
+        }
+
+        .surah-list {
+            flex: 1;
+            min-width: 250px;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .surah-list h3 {
+            color: var(--section-title-color);
+            margin-top: 0;
+            border-bottom: 2px solid var(--section-title-border);
+            padding-bottom: 10px;
+        }
+        .surah-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 10px;
+            margin: 8px 0;
+            background: #f7f7f7;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.2s;
+            color: #000;
+            font-weight: 500;
+        }
+        body.dark-theme .surah-item {
+            background: #40414F;
+            color: #fff;
+        }
+        .surah-item:hover, .surah-item.selected {
+            background: var(--primary-green);
+            color: #fff;
+            transform: translateX(-5px);
+        }
+        .surah-item span:first-child { font-size: 1.1em; }
+        .surah-item span:last-child { font-size: 0.9em; opacity: 0.7; }
+
+        .quran-display {
+            flex: 2;
+            min-width: 100%;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 16px;
+            box-shadow: var(--card-shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            box-sizing: border-box;
+        }
+        .quran-text-content {
+            font-size: 22px;
+            line-height: 2.1;
+            text-align: justify;
+            min-height: 100px;
+            color: #333;
+            transition: color 0.5s ease;
+        }
+        body.dark-theme .quran-text-content {
+            color: #ccc;
+        }
+        .audio-player-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+        body.dark-theme .audio-player-controls {
+            border-top: 1px solid #444;
+        }
+        .play-btn {
+            background: var(--button-bg);
+            color: var(--button-text);
+            border: none;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            font-size: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            transition: transform 0.2s, background-color 0.2s;
+        }
+        .play-btn:hover {
+            transform: scale(1.1);
+        }
+        #currentSurahTitle {
+            font-size: 1.4em;
+            color: var(--section-title-color);
+            font-weight: bold;
+        }
+
+        .chat-widget {
+             position: fixed;
+             bottom: 20px;
+             left: 20px;
+             z-index: 2000;
+             direction: ltr;
+       }
+        .chat-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: var(--primary-green);
+            color: white;
+            font-size: 30px;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            cursor: pointer;
+            transition: transform 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .chat-button:hover {
+            transform: scale(1.1);
+        }
+
+        .container {
+            display: none;
+            flex-direction: column;
+            width: 320px;
+            height: 400px;
+            background-color: var(--chat-bg);
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
+            overflow: hidden;
+            position: absolute;
+            bottom: 70px;
+            left: 0;
+        }
+        
+        .nav-bar {
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--header-bg);
+            color: var(--header-text);
+            font-weight: bold;
+            font-size: 1.1em;
+            direction: rtl;
+        }
+        .nav-bar a {
+            color: var(--header-text);
+            text-decoration: none;
+        }
+        .close {
+            position: relative;
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        .line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            border-radius: 2px;
+            background-color: var(--header-text);
+            transition: all 0.3s;
+        }
+        .line.one { transform: rotate(45deg); top: 8.5px; }
+        .line.two { transform: rotate(-45deg); top: 8.5px; }
+
+        .messages-area {
+            flex-grow: 1;
+            padding: 10px;
+            overflow-y: auto;
+            direction: rtl;
+            display: flex;
+            flex-direction: column;
+        }
+        .messages-area::-webkit-scrollbar { width: 5px; }
+        .messages-area::-webkit-scrollbar-thumb { background: #555; border-radius: 10px; }
+
+        .message-bubble {
+            max-width: 80%;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 15px;
+            font-size: 0.95em;
+            line-height: 1.4;
+            color: var(--chat-text-color);
+            clear: both;
+            word-wrap: break-word;
+        }
+
+        .user {
+            background-color: var(--chat-message-user-bg);
+            color: var(--button-text);
+            align-self: flex-end;
+            border-radius: 15px 15px 5px 15px;
+        }
+
+        .bot {
+            background-color: var(--chat-message-bot-bg);
+            color: var(--chat-text-color);
+            align-self: flex-start;
+            border-radius: 15px 15px 15px 5px;
+        }
+        
+        .chat-option {
+            background-color: #555866;
+            color: #fff;
+            padding: 10px 15px;
+            margin: 5px auto;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-align: center;
+            font-size: 0.9em;
+            align-self: center;
+            width: fit-content;
+        }
+        .chat-option:hover {
+            background-color: var(--primary-green);
+        }
+
+        .sender-area {
+            padding: 10px;
+            background-color: var(--chat-input-bg);
+            border-top: 1px solid #555;
+        }
+        .input-place {
+            display: flex;
+            border-radius: 20px;
+            overflow: hidden;
+            background-color: var(--chat-input-bg);
+        }
+        .send-input {
+            flex-grow: 1;
+            padding: 10px 15px;
+            border: none;
+            outline: none;
+            font-size: 16px;
+            background: transparent;
+            color: var(--chat-text-color);
+            direction: rtl;
+        }
+        .send {
+            width: 40px;
+            height: 40px;
+            background-color: var(--primary-green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            flex-shrink: 0;
+        }
+        .send:hover {
+            background-color: #169b50;
+        }
+        .send-icon {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .login-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 5000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+            direction: rtl;
+        }
+        .login-modal.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .login-box {
+            background: #fff;
+            padding: 40px;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 320px;
+            color: #333;
+            animation: bounceIn 0.5s ease-out;
+            box-sizing: border-box;
+        }
+        .login-box h2 {
+            margin-bottom: 25px;
+            color: var(--primary-blue);
+            font-size: 28px;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            text-align: right;
+        }
+        .login-box button {
+            background-color: var(--primary-green);
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 18px;
+            font-weight: bold;
+            transition: background-color 0.3s, transform 0.2s;
+            width: 100%;
+        }
+        .login-box button:hover {
+            background-color: #169b50;
+            transform: translateY(-2px);
+        }
+        #loginError {
+            color: red;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            60% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+
+        body:not(.logged-in) main {
+            opacity: 0;
+            pointer-events: none;
+        }
+        body.logged-in main {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        @media (min-width: 769px) {
+            .quran-container {
+                flex-direction: row;
+            }
+            .quran-display {
+                min-width: 300px;
+            }
+            nav {
+                flex-wrap: nowrap;
+                gap: 40px;
+            }
+            nav a {
+                font-size: 20px;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .chat-widget {
+                left: 10px;
+                bottom: 10px;
+            }
+            .container {
+                width: calc(100vw - 20px);
+                height: 350px;
+                left: 0;
+                right: 0;
+                bottom: 80px;
+            }
+             header {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body class="light-theme">
+    <header>
+        <div style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%);">
+            <button id="themeToggleBtn" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--header-text);">🌙</button>
+        </div>
+        مرحباً بك في علمني ديني للأطفال
+    </header>
+
+    <nav>
+        <a href="#" class="nav-link active" data-target="all">الكل</a>
+        <a href="#" class="nav-link" data-target="religious">ديني</a>
+        <a href="#" class="nav-link" data-target="quran">القرآن الكريم</a>
+        <a href="#" class="nav-link" data-target="education">تعليمي</a>
+        <a href="#" class="nav-link" data-target="entertainment">كرتون</a>
+    </nav>
+
+    <div style="text-align: center; margin: 15px auto;">
+        <script type="text/javascript">
+            atOptions = {
+                'key' : 'fc6f8a0ef729be400a95be32358b1ca2',
+                'format' : 'iframe',
+                'height' : 90,
+                'width' : 728,
+                'params' : {}
+            };
+        </script>
+        <script type="text/javascript" src="//www.highperformanceformat.com/fc6f8a0ef729be400a95be32358b1ca2/invoke.js"></script>
+    </div>
+    <div id="loginModal" class="login-modal show">
+      <div class="login-box">
+        <h2>تسجيل الدخول</h2>
+        <input type="text" id="phoneNumber" placeholder="رقم الهاتف">
+        <input type="text" id="username" placeholder="اسم المستخدم">
+        <button id="loginBtn">دخول</button>
+        <p id="loginError" style="color:red;display:none;">❌ يرجى إدخال اسم المستخدم ورقم الهاتف.</p>
+        <p style="font-size: 12px; color: #555; margin-top: 15px;">يوجد اشتراك PRO بمميزات إضافية، للتفاصيل اتصل بالدعم.</p>
+      </div>
+    </div>
+    
+    <main>
+        <div class="section" id="education">
+            <h2>🎓 فيديوهات تعليمية</h2>
+            <div class="videos">
+                <div class="card"><iframe src="https://www.youtube.com/embed/AO18uSqDAjI" allowfullscreen title="تعليم حروف الإنجليزية للأطفال"></iframe><div class="video-title">تعليم حروف الإنجليزية للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/7iRTXkvDr5s" allowfullscreen title="تعليم حروف الهجاء للأطفال"></iframe><div class="video-title">تعليم حروف الهجاء للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/Qnr6dl0xQV4" allowfullscreen title="تعليم الأرقام للأطفال"></iframe><div class="video-title">تعليم الأرقام للأطفال</div></div>
+            </div>
+        </div>
+
+        <div class="section" id="religious">
+            <h2>🕌 فيديوهات دينية</h2>
+            <div class="videos">
+                <div class="card"><iframe src="https://www.youtube.com/embed/pDcTiXqByi4" allowfullscreen title="أذكار الصباح للأطفال"></iframe><div class="video-title">أذكار الصباح للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/OquUdWeXbVc" allowfullscreen title="سورة الإخلاص - تكرار للحفظ"></iframe><div class="video-title">سورة الإخلاص - تكرار للحفظ</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/XbleWpSvQk0?start=25" allowfullscreen title="حكايات الإمام البخاري - الكذب"></iframe><div class="video-title">قصة الكذب من حكايات الإمام البخاري</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/13lDgRHyt6U" allowfullscreen title="حكايات الإمام البخاري - الصداقة"></iframe><div class="video-title">قصة الصداقة من حكايات الإمام البخاري</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/k920cT-n_gM" allowfullscreen title="تعليم الصلاة للأطفال"></iframe><div class="video-title">تعليم الصلاة للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/bNm-v465-pA" allowfullscreen title="تعليم الوضوء للأطفال"></iframe><div class="video-title">تعليم الوضوء للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/r2f4a-2I7_A" allowfullscreen title="قصة النبي محمد للأطفال"></iframe><div class="video-title">قصة النبي محمد للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/oIyPSks5Jx4" allowfullscreen title="آداب المسلم الصغير"></iframe><div class="video-title">آداب المسلم الصغير</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/T2b70gu_fMs" allowfullscreen title="قصة سيدنا يونس للأطفال"></iframe><div class="video-title">قصة سيدنا يونس للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/4b3t5aEROgQ" allowfullscreen title="آداب الطعام للأطفال"></iframe><div class="video-title">آداب الطعام للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/uEaFTe2u7S8" allowfullscreen title="أنشودة طلع البدر علينا"></iframe><div class="video-title">أنشودة طلع البدر علينا</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/z4m3OoR7s1o" allowfullscreen title="سورة الفلق مكررة للحفظ"></iframe><div class="video-title">سورة الفلق مكررة للحفظ</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/Z43_1g4p0a8" allowfullscreen title="قصة أصحاب الفيل للأطفال"></iframe><div class="video-title">قصة أصحاب الفيل</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/j_--U28G4-g" allowfullscreen title="دعاء قبل النوم للأطفال"></iframe><div class="video-title">دعاء قبل النوم</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/Y0rLPIo2yW0" allowfullscreen title="أسماء الله الحسنى للأطفال"></iframe><div class="video-title">أسماء الله الحسنى</div></div>
+                <div class="card"><iframe src="blob:https://www.messenger.com/2e2f78d4-b3cf-4e71-98d5-39a3fd87f681" allowfullscreen title="بر الوالدين للأطفال"></iframe><div class="video-title">بر الوالدين</div></div>
+            </div>
+        </div>
+
+        <div class="section active" id="quran">
+            <h2>📖 القرآن الكريم - تلاوة وحفظ</h2>
+            <div class="quran-container">
+                <div class="surah-list">
+                    <h3>اختر سورة للاستماع والقراءة</h3>
+                    <div id="surahListContainer"></div>
+                </div>
+                <div class="quran-display">
+                    <h3 id="currentSurahTitle" style="text-align: center;">الرجاء اختيار سورة</h3>
+                    <div class="quran-text-content" id="surahContent">
+                        سيظهر نص السورة المختارة هنا مع تشكيل واضح لمساعدة الطفل على القراءة.
+                    </div>
+                    <div class="audio-player-controls">
+                        <audio id="audioPlayer" preload="auto" style="display:none;"></audio>
+                        <button id="playPauseBtn" class="play-btn" disabled>
+                            <span id="playIcon">▶️</span>
+                        </button>
+                        <div id="audioStatus" style="color: var(--section-title-color);">لم يتم اختيار سورة</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="entertainment">
+            <h2>🎬 كرتون إسلامي ومفيد</h2>
+            <div class="videos">
+                <div class="card"><iframe src="https://www.youtube.com/embed/WRJeMwrWlzc" allowfullscreen title="فيديو كرتون للأطفال"></iframe><div class="video-title">فيديو للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/NQ3ugCFXuEk" allowfullscreen title="فيديو كرتون للأطفال"></iframe><div class="video-title">فيديو للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/zG19CWIEyoY" allowfullscreen title="فيديو كرتون للأطفال"></iframe><div class="video-title">فيديو للأطفال</div></div>
+                <div class="card"><iframe src="https://www.youtube.com/embed/OS8LaAAe-ew" allowfullscreen title="فيديو كرتون للأطفال"></iframe><div class="video-title">فيديو للأطفال</div></div>
+            </div>
+        </div>
+    </main>
+    <div class="chat-widget">
+        <button class="chat-button" id="generalChatButton">💬</button>
+        <div class="container" id="chatBox">
+            <div class="nav-bar">
+                <a href="#" id="chatTitle">الشات الديني</a>
+                <div class="close" id="closeChatBtn">
+                    <span class="line one" style="background-color: var(--header-text);"></span>
+                    <span class="line two" style="background-color: var(--header-text);"></span>
+                </div>
+            </div>
+            <div class="messages-area" id="chatMessages">
+                </div>
+            <div class="sender-area">
+                <div class="input-place">
+                    <input class="send-input" id="chatInput" type="text" placeholder="اسأل سؤال ديني...">
+                    <div class="send" id="sendBtn">
+                        <img class="send-icon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='white' d='M2.01 21L23 12 2.01 3 2 10l15 2-15 2z'/%3E%3C/svg%3E" alt="Send">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+            const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+            let auth, db;
+            let isUserLoggedIn = false;
+            let currentUserIdentifier = '';
+
+            const themeToggleBtn = document.getElementById('themeToggleBtn');
+            const body = document.body;
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('.section');
+            
+            const generalChatButton = document.getElementById('generalChatButton');
+            const chatBox = document.getElementById('chatBox');
+            const closeChatBtn = document.getElementById('closeChatBtn');
+            const chatMessages = document.getElementById('chatMessages');
+            const chatInput = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const chatTitle = document.getElementById('chatTitle');
+            
+            const loginBtn = document.getElementById('loginBtn');
+            const phoneNumberInput = document.getElementById('phoneNumber');
+            const usernameInput = document.getElementById('username');
+            const loginModal = document.getElementById('loginModal');
+            const loginErrorP = document.getElementById('loginError');
+
+            const surahListContainer = document.getElementById('surahListContainer');
+            const currentSurahTitle = document.getElementById('currentSurahTitle');
+            const surahContentDiv = document.getElementById('surahContent');
+            const audioPlayer = document.getElementById('audioPlayer');
+            const playPauseBtn = document.getElementById('playPauseBtn');
+            const playIcon = document.getElementById('playIcon');
+            const audioStatus = document.getElementById('audioStatus');
+            
+            const surahData = [
+                { id: "001", name: "الفاتحة", verses: 7, content: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ (1) الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ (2) الرَّحْمَنِ الرَّحِيمِ (3) مَالِكِ يَوْمِ الدِّينِ (4) إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ (5) اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ (6) صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ (7)"},
+                { id: "114", name: "الناس", verses: 6, content: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ (1) قُلْ أَعُوذُ بِرَبِّ النَّاسِ (2) مَلِكِ النَّاسِ (3) إِلَهِ النَّاسِ (4) مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ (5) الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ (6) مِنَ الْجِنَّةِ وَالنَّاسِ (7)"},
+                { id: "113", name: "الفلق", verses: 5, content: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ (1) قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ (2) مِن شَرِّ مَا خَلَقَ (3) وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ (4) وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ (5) وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ (6)"},
+                { id: "112", name: "الإخلاص", verses: 4, content: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ (1) قُلْ هُوَ اللَّهُ أَحَدٌ (2) اللَّهُ الصَّمَدُ (3) لَمْ يَلِدْ وَلَمْ يُولَدْ (4) وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ (5)"},
+                { id: "110", name: "النصر", verses: 3, content: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ (1) إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ (2) وَرَأَيْتَ النَّاسَ يَدْخُلُونَ فِي دِينِ اللَّهِ أَفْوَاجًا (3) فَسَبِّحْ بِحَمْدِ رَبِّكَ وَاسْتَغْفِرْهُ إِنَّهُ كَانَ تَوَّابًا (4)"},
+                { id: "111", name: "المسد", verses: 5, content: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ (1) تَبَّتْ يَدَا أَبِي لَهَبٍ وَتَبَّ (2) مَا أَغْنَى عَنْهُ مَالُهُ وَمَا كَسَبَ (3) سَيَصْلَى نَارًا ذَاتَ لَهَبٍ (4) وَامْرَأَتُهُ حَمَّالَةَ الْحَطَبِ (5) فِي جِيدِهَا حَبْلٌ مِنْ مَسَدٍ (6)"},
+                { id: "109", name: "الكافرون", verses: 6, content: "بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ (1) قُلْ يَا أَيُّهَا الْكَافِرُونَ (2) لَا أَعْبُدُ مَا تَعْبُدُونَ (3) وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ (4) وَلَا أَنَا عَابِدٌ مَا عَبَدْتُمْ (5) وَلَا أَنْتُمْ عَابِدُونَ مَا أَعْبُدُ (6) لَكُمْ دِينُكُمْ وَلِيَ دِينِ (7)"}
+            ];
+
+            // Initialize Firebase
+            if (firebaseConfig) {
+                try {
+                    firebase.initializeApp(firebaseConfig);
+                    auth = firebase.auth();
+                    db = firebase.firestore();
+                } catch (e) {
+                    console.error("Firebase initialization error:", e);
+                }
+            } else {
+                console.warn("Firebase config is not available.");
+            }
+
+            // Function to handle login
+            const handleLogin = async () => {
+                const phoneNumber = phoneNumberInput.value.trim();
+                const username = usernameInput.value.trim();
+
+                if (!phoneNumber || !username) {
+                    loginErrorP.textContent = '❌ يرجى إدخال اسم المستخدم ورقم الهاتف.';
+                    loginErrorP.style.display = 'block';
+                    return;
+                }
+                
+                loginErrorP.style.display = 'none';
+                currentUserIdentifier = `${username}_${phoneNumber}`;
+                isUserLoggedIn = true;
+
+                loginModal.classList.remove('show');
+                body.classList.add('logged-in');
+
+                if (auth) {
+                    try {
+                        if (initialAuthToken) {
+                            await auth.signInWithCustomToken(initialAuthToken);
+                        } else {
+                            await auth.signInAnonymously();
+                        }
+                        console.log("Firebase auth state changed:", auth.currentUser);
+                    } catch (error) {
+                        console.error("Firebase sign-in error:", error);
+                    }
+                }
+            };
+
+            loginBtn.addEventListener('click', handleLogin);
+            usernameInput.addEventListener('keypress', (e) => e.key === 'Enter' && handleLogin());
+            phoneNumberInput.addEventListener('keypress', (e) => e.key === 'Enter' && handleLogin());
+
+
+            // Theme toggle
+            themeToggleBtn.addEventListener('click', () => {
+                body.classList.toggle('dark-theme');
+                themeToggleBtn.textContent = body.classList.contains('dark-theme') ? '☀️' : '🌙';
+            });
+
+            // Navigation
+            navLinks.forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const target = link.getAttribute('data-target');
+
+                    navLinks.forEach(l => l.classList.remove('active'));
+                    link.classList.add('active');
+
+                    sections.forEach(s => s.classList.remove('active'));
+                    
+                    if (target === 'all') {
+                        sections.forEach(s => s.classList.add('active'));
+                    } else {
+                        document.getElementById(target)?.classList.add('active');
+                    }
+                });
+            });
+
+            // Chat Widget
+            generalChatButton.addEventListener('click', () => chatBox.style.display = 'flex');
+            closeChatBtn.addEventListener('click', () => chatBox.style.display = 'none');
+            
+            const addMessage = (text, type) => {
+                 const bubble = document.createElement('div');
+                 bubble.classList.add('message-bubble', type);
+                 bubble.textContent = text;
+                 chatMessages.appendChild(bubble);
+                 chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+            
+            const handleSendMessage = () => {
+                const text = chatInput.value.trim();
+                if(!text) return;
+                addMessage(text, 'user');
+                chatInput.value = '';
+                // Simple bot response logic
+                setTimeout(() => {
+                    if (text.includes("السلام عليكم")) {
+                        addMessage("وعليكم السلام ورحمة الله وبركاته! كيف يمكنني مساعدتك؟", "bot");
+                    } else if (text.includes("اركان الاسلام")) {
+                        addMessage("أركان الإسلام خمسة: الشهادتان، إقامة الصلاة، إيتاء الزكاة، صوم رمضان، وحج البيت لمن استطاع إليه سبيلاً.", "bot");
+                    } else {
+                        addMessage("شكراً لسؤالك. أنا هنا للمساعدة في الأسئلة الدينية الأساسية للأطفال.", "bot");
+                    }
+                }, 1000);
+            };
+
+            sendBtn.addEventListener('click', handleSendMessage);
+            chatInput.addEventListener('keypress', (e) => e.key === 'Enter' && handleSendMessage());
+            
+            addMessage('السلام عليكم! أنا هنا لمساعدتك في تعلم دينك. ما هو سؤالك اليوم؟', 'bot');
+
+
+            // Quran Player Logic
+            const populateSurahList = () => {
+                surahData.forEach(surah => {
+                    const item = document.createElement('div');
+                    item.className = 'surah-item';
+                    item.dataset.id = surah.id;
+                    item.innerHTML = `<span>${surah.name}</span><span>${surah.verses} آيات</span>`;
+                    item.addEventListener('click', () => selectSurah(surah));
+                    surahListContainer.appendChild(item);
+                });
+            };
+
+            const selectSurah = (surah) => {
+                document.querySelectorAll('.surah-item').forEach(el => el.classList.remove('selected'));
+                document.querySelector(`.surah-item[data-id='${surah.id}']`).classList.add('selected');
+                
+                currentSurahTitle.textContent = `سورة ${surah.name}`;
+                surahContentDiv.textContent = surah.content;
+                audioPlayer.src = `https://server6.mp3quran.net/thubti/${surah.id}.mp3`;
+                audioPlayer.load();
+
+                playPauseBtn.disabled = false;
+                audioStatus.textContent = 'جاهز للتشغيل';
+                playIcon.textContent = '▶️';
+            };
+
+            playPauseBtn.addEventListener('click', () => {
+                if (audioPlayer.paused) {
+                    audioPlayer.play();
+                } else {
+                    audioPlayer.pause();
+                }
+            });
+
+            audioPlayer.onplay = () => {
+                playIcon.textContent = '⏸️';
+                audioStatus.textContent = 'يتم الآن التلاوة...';
+            };
+            audioPlayer.onpause = () => {
+                playIcon.textContent = '▶️';
+                audioStatus.textContent = 'متوقف مؤقتاً';
+            };
+            audioPlayer.onended = () => {
+                playIcon.textContent = '▶️';
+
+                audioStatus.textContent = 'انتهت التلاوة';
+            };
+
+            populateSurahList();
+            // Initially show all sections as "all" is active by default.
+            document.querySelector('.nav-link[data-target="all"]').click();
+
+        });
+    </script>
+</body>
+</html>
+
